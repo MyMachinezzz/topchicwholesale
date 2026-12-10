@@ -481,30 +481,14 @@ footer p{max-width:90ch}
         </div>
       </div>
       <form id="orderForm" novalidate>
-        <div class="field full"><label for="cases">Number of cases</label>
-          <div class="seg dark" role="radiogroup" aria-label="Number of cases" id="fSeg"></div>
-          <input type="hidden" name="cases" id="cases" value="1">
-        </div>
-        <fieldset>
-          <legend>Cans of each shade <span class="opt" id="mixHint"></span></legend>
-          <div class="qty">
-            <div class="q"><label for="q5"><span class="dot" style="background:var(--s5)"></span>5NN</label><input id="q5" name="cans_5NN" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
-            <div class="q"><label for="q6"><span class="dot" style="background:var(--s6)"></span>6NN</label><input id="q6" name="cans_6NN" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
-            <div class="q"><label for="q7"><span class="dot" style="background:var(--s7)"></span>7NN</label><input id="q7" name="cans_7NN" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
-            <div class="q"><label for="q8"><span class="dot" style="background:var(--s8)"></span>8NN</label><input id="q8" name="cans_8NN" type="number" min="0" step="1" inputmode="numeric" placeholder="0"></div>
-          </div>
-          <p class="counter" id="counter"></p>
-        </fieldset>
-        <div class="field"><label for="salon">Salon name</label><input id="salon" name="salon" autocomplete="organization" required></div>
         <div class="field"><label for="name">Your name</label><input id="name" name="name" autocomplete="name" required></div>
         <div class="field"><label for="email">Email</label><input id="email" name="email" type="email" autocomplete="email" required></div>
         <div class="field"><label for="phone">Phone <span class="opt">(optional)</span></label><input id="phone" name="phone" type="tel" autocomplete="tel"></div>
-        <div class="field full"><label for="address">Shipping address</label><input id="address" name="shipping_address" autocomplete="street-address" required></div>
         <div class="field full"><label for="msg">Anything else <span class="opt">(optional)</span></label><textarea id="msg" name="message" placeholder="Questions, delivery notes, or attach your last invoice later for the free cost check"></textarea></div>
         <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
+        <input type="hidden" name="cases" id="cases" value="1">
         <input type="hidden" name="order_total" id="orderTotal">
         <input type="hidden" name="source" id="source">
-        <label class="check"><input type="checkbox" id="pro" name="professional" required> We are a salon or licensed hair professional.</label>
         <div class="form-foot">
           <button class="btn" type="submit">Send order request</button>
           <span class="status" id="status" role="status" aria-live="polite"></span>
@@ -689,10 +673,8 @@ var track = function(){};
   setCalcSeg(1); calc();
 
   // order form
-  var orderCases = 1, qIds = ["q5","q6","q7","q8"];
-  var setFormSeg = buildSeg("fSeg", function(n){ setCases(n); });
-  function setCases(n){ orderCases = n; document.getElementById("cases").value = n; setFormSeg(n); summary(); }
-  function assigned(){ return qIds.reduce(function(a,id){ return a + (parseInt(document.getElementById(id).value)||0); },0); }
+  var orderCases = 1;
+  function setCases(n){ orderCases = n; document.getElementById("cases").value = n; summary(); }
   function summary(){
     var t = tierFor(orderCases), cans = orderCases*CS, total = t.price*cans;
     document.getElementById("sCases").textContent = casesLabel(orderCases);
@@ -707,24 +689,19 @@ var track = function(){};
       nudge.innerHTML = "Add " + extra + " more " + (extra===1?"case":"cases") + " and every can drops to <b>" + money(nx.price) + "</b> - " + money((base-nx.price)*nx.cases*CS) + " saved on " + nx.cases + " cases. <button type='button' id='upBtn'>Make it " + nx.cases + " cases</button>";
       document.getElementById("upBtn").addEventListener("click", function(){ setCases(nx.cases); });
     } else nudge.innerHTML = "You're at our lowest price per can.";
-    var a = assigned(), counter = document.getElementById("counter");
-    counter.textContent = a + " of " + cans + " cans assigned" + (a===cans ? " - ready." : a < cans ? " - " + (cans-a) + " to go." : " - " + (a-cans) + " too many; add a case or lower a shade.");
-    counter.className = "counter " + (a===cans ? "ok" : a > cans ? "err" : "");
-    document.getElementById("mixHint").textContent = C.mixShades ? "(any mix, " + cans + " in total)" : "(" + CS + " of one shade per case)";
   }
-  qIds.forEach(function(id){ document.getElementById(id).addEventListener("input", summary); });
   setCases(1);
 
   document.querySelectorAll("[data-cases]").forEach(function(a){
     a.addEventListener("click", function(){ var n = +a.getAttribute("data-cases"); setCases(n); track("select_tier", {cases: n, price_per_can: tierFor(n).price}); });
   });
   document.getElementById("useCalc").addEventListener("click", function(){ setCases(calcCases); track("calculator_order", {cases: calcCases}); });
-  var map = {"5NN":"q5","6NN":"q6","7NN":"q7","8NN":"q8"};
+
+  // "Add to order" on a shade card notes that shade in the message box
   document.querySelectorAll("[data-pick]").forEach(function(a){
     a.addEventListener("click", function(){
-      var input = document.getElementById(map[a.getAttribute("data-pick")]);
-      if (input && !input.value){ input.value = Math.max(0, orderCases*CS - assigned()) || CS; summary(); }
-      setTimeout(function(){ input && input.focus({preventScroll:true}); }, 350);
+      var msg = document.getElementById("msg"), line = "Interested in " + a.getAttribute("data-pick");
+      if (msg.value.indexOf(line) === -1) msg.value = (msg.value ? msg.value + "\n" : "") + line;
     });
   });
 
@@ -736,13 +713,10 @@ var track = function(){};
   form.addEventListener("submit", function(e){
     e.preventDefault();
     if (form.website.value) return;
-    var cans = orderCases*CS, a = assigned();
-    if (a !== cans){ say("Assign exactly " + cans + " cans across the shades (now " + a + ").", "err"); return; }
     var missing = [];
-    [["salon","salon name"],["name","name"],["email","email"],["address","shipping address"]].forEach(function(x){ if (!document.getElementById(x[0]).value.trim()) missing.push(x[1]); });
-    if (missing.length){ say("Add your " + missing.join(", ") + " to send the order request.", "err"); return; }
+    [["name","name"],["email","email"]].forEach(function(x){ if (!document.getElementById(x[0]).value.trim()) missing.push(x[1]); });
+    if (missing.length){ say("Add your " + missing.join(" and ") + " to send the order request.", "err"); return; }
     if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.value.trim())){ say("Check the email address - it should look like name@salon.com.", "err"); return; }
-    if (!form.professional.checked){ say("Tick the box to confirm you're a salon or licensed professional.", "err"); return; }
     var data = new FormData(form); data.delete("website");
     if (C.demo){ say("Demo only - in the live version this sends the order request.", "ok"); return; }
     if (C.formEndpoint){
@@ -754,7 +728,7 @@ var track = function(){};
     }
     if (C.email){
       var lines = []; data.forEach(function(v,k){ if (v) lines.push(k.replace(/_/g," ") + ": " + v); });
-      var href = "mailto:" + C.email + "?subject=" + encodeURIComponent("Order request - " + form.salon.value) + "&body=" + encodeURIComponent(lines.join("\n"));
+      var href = "mailto:" + C.email + "?subject=" + encodeURIComponent("Order request - " + form.name.value) + "&body=" + encodeURIComponent(lines.join("\n"));
       var l = document.createElement("a"); l.href = href; l.target = "_top"; document.body.appendChild(l); l.click(); l.remove();
       say("Your email app should open with the order filled in. Press send there to finish.", "ok");
       return;
