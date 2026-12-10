@@ -263,6 +263,8 @@ footer p{max-width:90ch}
 .sum-nudge b{color:#fff}
 .sum-nudge button{display:block;margin-top:10px;font:inherit;font-size:14px;font-weight:600;background:transparent;color:#fff;border:1px solid #71717A;border-radius:999px;padding:8px 14px;cursor:pointer}
 .sum-nudge button:hover{background:#27272A}
+.sum-btns{display:flex;flex-wrap:wrap;gap:8px;margin-top:10px}
+.sum-btns button{margin-top:0}
 .counter{margin:12px 0 0;font-size:14px;color:#D4D4D8}
 .counter.ok{color:#9FD8B0}
 .counter.err{color:#F2B8A8}
@@ -686,9 +688,15 @@ var track = function(){};
     var nx = nextTier(orderCases), nudge = document.getElementById("sNudge");
     if (nx){
       var extra = nx.cases - orderCases;
-      nudge.innerHTML = "Add " + extra + " more " + (extra===1?"case":"cases") + " and every can drops to <b>" + money(nx.price) + "</b> - " + money((base-nx.price)*nx.cases*CS) + " saved on " + nx.cases + " cases. <button type='button' id='upBtn'>Make it " + nx.cases + " cases</button>";
-      document.getElementById("upBtn").addEventListener("click", function(){ setCases(nx.cases); });
+      nudge.innerHTML = "Add " + extra + " more " + (extra===1?"case":"cases") + " and every can drops to <b>" + money(nx.price) + "</b> - " + money((base-nx.price)*nx.cases*CS) + " saved on " + nx.cases + " cases.";
     } else nudge.innerHTML = "You're at our lowest price per can.";
+    var btns = (nx ? "<button type='button' id='upBtn'>Make it " + nx.cases + " cases</button>" : "") +
+               (orderCases > 1 ? "<button type='button' id='downBtn'>Back to 1 case</button>" : "");
+    if (btns){
+      nudge.insertAdjacentHTML("beforeend", "<span class='sum-btns'>" + btns + "</span>");
+      if (nx) document.getElementById("upBtn").addEventListener("click", function(){ setCases(nx.cases); });
+      if (orderCases > 1) document.getElementById("downBtn").addEventListener("click", function(){ setCases(1); });
+    }
   }
   setCases(1);
 
