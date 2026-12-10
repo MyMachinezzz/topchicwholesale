@@ -366,6 +366,28 @@ footer p{max-width:90ch}
     </div>
   </section>
 
+  <section class="sec quote" id="request">
+    <div class="wrap two">
+      <div class="stack">
+        <h2>Questions, or ready to order?</h2>
+        <p class="lede">Leave your details and we'll email you back with your price and a PayPal invoice when you're ready - nothing is charged until you pay it.</p>
+      </div>
+      <form id="quickForm" class="lead-form" novalidate>
+        <div class="field"><label for="name2">Your name</label><input id="name2" name="name" autocomplete="name" required></div>
+        <div class="field"><label for="email2">Email</label><input id="email2" name="email" type="email" autocomplete="email" required></div>
+        <div class="field"><label for="phone2">Phone <span class="opt">(optional)</span></label><input id="phone2" name="phone" type="tel" autocomplete="tel"></div>
+        <div class="field full"><label for="msg2">Anything else <span class="opt">(optional)</span></label><textarea id="msg2" name="message" placeholder="Which shades and how many cases, or any questions"></textarea></div>
+        <div class="hp" aria-hidden="true"><label for="website2">Leave this empty</label><input id="website2" name="website" tabindex="-1" autocomplete="off"></div>
+        <input type="hidden" name="source" data-source="pricing form">
+        <div class="form-foot">
+          <button class="btn" type="submit">Send request</button>
+          <span class="status" role="status" aria-live="polite"></span>
+        </div>
+        <p class="privacy">We use these details only to reply to you. Ask us any time and we'll delete them.</p>
+      </form>
+    </div>
+  </section>
+
   <section class="sec" id="compare">
     <div class="wrap">
       <div class="stack">
@@ -490,7 +512,7 @@ footer p{max-width:90ch}
         <div class="hp" aria-hidden="true"><label for="website">Leave this empty</label><input id="website" name="website" tabindex="-1" autocomplete="off"></div>
         <input type="hidden" name="cases" id="cases" value="1">
         <input type="hidden" name="order_total" id="orderTotal">
-        <input type="hidden" name="source" id="source">
+        <input type="hidden" name="source" id="source" data-source="order form">
         <div class="form-foot">
           <button class="btn" type="submit">Send order request</button>
           <span class="status" id="status" role="status" aria-live="polite"></span>
@@ -713,35 +735,56 @@ var track = function(){};
     });
   });
 
-  var src = document.getElementById("source");
-  try { src.value = (location.search || "") + (document.referrer ? " ref:" + document.referrer : ""); } catch(e){}
+  // Both forms (pricing-section request form and order form) share this handler.
+  // The hidden "source" field records which form was used plus the email campaign tags.
+  var visit = "";
+  try { visit = (location.search || "") + (document.referrer ? " ref:" + document.referrer : ""); } catch(e){}
 
-  var form = document.getElementById("orderForm"), status = document.getElementById("status");
-  function say(msg, kind){ status.textContent = msg; status.className = "status " + (kind || ""); }
-  form.addEventListener("submit", function(e){
-    e.preventDefault();
-    if (form.website.value) return;
-    var missing = [];
-    [["name","name"],["email","email"]].forEach(function(x){ if (!document.getElementById(x[0]).value.trim()) missing.push(x[1]); });
-    if (missing.length){ say("Add your " + missing.join(" and ") + " to send the order request.", "err"); return; }
-    if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(form.email.value.trim())){ say("Check the email address - it should look like name@salon.com.", "err"); return; }
-    var data = new FormData(form); data.delete("website");
-    if (C.demo){ say("Demo only - in the live version this sends the order request.", "ok"); return; }
-    if (C.formEndpoint){
-      say("Sending...");
-      fetch(C.formEndpoint, {method:"POST", body:data, headers:{"Accept":"application/json"}})
-        .then(function(r){ if(!r.ok) throw 0; track("generate_lead", {currency: "USD", value: tierFor(orderCases).price*orderCases*CS, cases: orderCases}); form.reset(); setCases(1); say("Order request sent. Your PayPal invoice will arrive by email.", "ok"); })
-        .catch(function(){ say("The request didn't go through. Try again, or email us directly.", "err"); });
-      return;
-    }
-    if (C.email){
-      var lines = []; data.forEach(function(v,k){ if (v) lines.push(k.replace(/_/g," ") + ": " + v); });
-      var href = "mailto:" + C.email + "?subject=" + encodeURIComponent("Order request - " + form.name.value) + "&body=" + encodeURIComponent(lines.join("\n"));
-      var l = document.createElement("a"); l.href = href; l.target = "_top"; document.body.appendChild(l); l.click(); l.remove();
-      say("Your email app should open with the order filled in. Press send there to finish.", "ok");
-      return;
-    }
-    say("This form isn't connected yet. Add an email or form address in the page settings.", "err");
+  function wireForm(form, opts){
+    var status = form.querySelector(".status"), f = form.elements;
+    var src = form.querySelector("[data-source]");
+    if (src) src.value = (src.getAttribute("data-source") + " " + visit).trim();
+    function say(msg, kind){ status.textContent = msg; status.className = "status " + (kind || ""); }
+    form.addEventListener("submit", function(e){
+      e.preventDefault();
+      if (f.namedItem("website").value) return;
+      var name = f.namedItem("name").value.trim(), email = f.namedItem("email").value.trim();
+      var missing = [];
+      if (!name) missing.push("name");
+      if (!email) missing.push("email");
+      if (missing.length){ say("Add your " + missing.join(" and ") + " to send the request.", "err"); return; }
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(email)){ say("Check the email address - it should look like name@salon.com.", "err"); return; }
+      var data = new FormData(form); data.delete("website");
+      if (C.demo){ say("Demo only - in the live version this sends the request.", "ok"); return; }
+      if (C.formEndpoint){
+        say("Sending...");
+        fetch(C.formEndpoint, {method:"POST", body:data, headers:{"Accept":"application/json"}})
+          .then(function(r){ if(!r.ok) throw 0; track("generate_lead", opts.lead()); form.reset(); if (src) src.value = (src.getAttribute("data-source") + " " + visit).trim(); opts.after(); say(opts.thanks, "ok"); })
+          .catch(function(){ say("The request didn't go through. Try again, or email us directly.", "err"); });
+        return;
+      }
+      if (C.email){
+        var lines = []; data.forEach(function(v,k){ if (v) lines.push(k.replace(/_/g," ") + ": " + v); });
+        var href = "mailto:" + C.email + "?subject=" + encodeURIComponent(opts.subject + " - " + name) + "&body=" + encodeURIComponent(lines.join("\n"));
+        var l = document.createElement("a"); l.href = href; l.target = "_top"; document.body.appendChild(l); l.click(); l.remove();
+        say("Your email app should open with the details filled in. Press send there to finish.", "ok");
+        return;
+      }
+      say("This form isn't connected yet. Add an email or form address in the page settings.", "err");
+    });
+  }
+
+  wireForm(document.getElementById("orderForm"), {
+    subject: "Order request",
+    thanks: "Order request sent. Your PayPal invoice will arrive by email.",
+    lead: function(){ return {currency: "USD", value: tierFor(orderCases).price*orderCases*CS, cases: orderCases, form: "order"}; },
+    after: function(){ setCases(1); }
+  });
+  wireForm(document.getElementById("quickForm"), {
+    subject: "Request",
+    thanks: "Thanks - we'll email you back shortly.",
+    lead: function(){ return {form: "pricing"}; },
+    after: function(){}
   });
 })();
 </script>
