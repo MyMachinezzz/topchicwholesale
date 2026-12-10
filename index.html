@@ -573,8 +573,24 @@ var CONFIG = {
     }
   },
   carrier: "UPS Ground",
-  transit: "3-4 business days"
+  transit: "3-4 business days",
+  gaId: ""                            // Google Analytics 4 Measurement ID, e.g. "G-ABC123XYZ"; empty = no analytics
 };
+
+/* Google Analytics 4 - loads only when CONFIG.gaId is set */
+var track = function(){};
+(function(){
+  if (!CONFIG.gaId) return;
+  var s = document.createElement("script");
+  s.async = true;
+  s.src = "https://www.googletagmanager.com/gtag/js?id=" + encodeURIComponent(CONFIG.gaId);
+  document.head.appendChild(s);
+  window.dataLayer = window.dataLayer || [];
+  window.gtag = function(){ dataLayer.push(arguments); };
+  gtag("js", new Date());
+  gtag("config", CONFIG.gaId);
+  track = function(name, params){ try { gtag("event", name, params || {}); } catch(e){} };
+})();
 
 (function(){
   var C = CONFIG, cur = C.currency, CS = C.caseSize;
@@ -700,9 +716,9 @@ var CONFIG = {
   setCases(1);
 
   document.querySelectorAll("[data-cases]").forEach(function(a){
-    a.addEventListener("click", function(){ setCases(+a.getAttribute("data-cases")); });
+    a.addEventListener("click", function(){ var n = +a.getAttribute("data-cases"); setCases(n); track("select_tier", {cases: n, price_per_can: tierFor(n).price}); });
   });
-  document.getElementById("useCalc").addEventListener("click", function(){ setCases(calcCases); });
+  document.getElementById("useCalc").addEventListener("click", function(){ setCases(calcCases); track("calculator_order", {cases: calcCases}); });
   var map = {"5NN":"q5","6NN":"q6","7NN":"q7","8NN":"q8"};
   document.querySelectorAll("[data-pick]").forEach(function(a){
     a.addEventListener("click", function(){
@@ -732,7 +748,7 @@ var CONFIG = {
     if (C.formEndpoint){
       say("Sending...");
       fetch(C.formEndpoint, {method:"POST", body:data, headers:{"Accept":"application/json"}})
-        .then(function(r){ if(!r.ok) throw 0; form.reset(); setCases(1); say("Order request sent. Your PayPal invoice will arrive by email.", "ok"); })
+        .then(function(r){ if(!r.ok) throw 0; track("generate_lead", {currency: "USD", value: tierFor(orderCases).price*orderCases*CS, cases: orderCases}); form.reset(); setCases(1); say("Order request sent. Your PayPal invoice will arrive by email.", "ok"); })
         .catch(function(){ say("The request didn't go through. Try again, or email us directly.", "err"); });
       return;
     }
