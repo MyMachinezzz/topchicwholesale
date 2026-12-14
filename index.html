@@ -145,6 +145,8 @@ td.num,th.num{text-align:right;font-variant-numeric:tabular-nums}
 .quote{background:#18181B;color:#EEF0F2;border-top:0}
 .quote h2{color:#fff}
 .quote .lede{color:#B9C0C8}
+.call-line{margin-top:-4px}
+.call-line a,footer [data-contact] a{color:inherit;font-weight:600;text-decoration:underline;text-underline-offset:3px}
 .quote .mini{list-style:none;padding:0;margin:0;color:#D5DAE0;font-size:15px}
 .quote .mini li{padding:8px 0;border-top:1px solid #3A424D}
 .quote .mini b{color:#fff}
@@ -371,6 +373,7 @@ footer p{max-width:90ch}
       <div class="stack">
         <h2>Questions, or ready to order?</h2>
         <p class="lede">Leave your details and we'll email you back with your price and a PayPal invoice when you're ready - nothing is charged until you pay it.</p>
+        <p class="lede call-line" data-call hidden></p>
       </div>
       <form id="quickForm" class="lead-form" novalidate>
         <div class="field"><label for="name2">Your name</label><input id="name2" name="name" autocomplete="name" required></div>
@@ -495,6 +498,7 @@ footer p{max-width:90ch}
       <div class="stack">
         <h2>Order by the case</h2>
         <p class="lede">Send your order request. We confirm it and email a PayPal invoice - nothing is charged until you pay it.</p>
+        <p class="lede call-line" data-call hidden></p>
         <div class="summary" aria-live="polite">
           <div class="sum-row"><span>Cases</span><b id="sCases">1 case (15 cans)</b></div>
           <div class="sum-row"><span>Price per can</span><b id="sPrice">$32.00</b></div>
@@ -559,7 +563,7 @@ var CONFIG = {
   demo: true,                         // true = "concept preview" bar and a demo message on submit; false to go live
   businessName: "DD Colour Supply",
   email: "",                          // shown in the footer and used for order requests if no formEndpoint
-  phone: "",                          // shown in the footer if set
+  phone: "+1 917 498 4722",           // shown in the footer and next to both forms if set
   address: "",                        // shown in the footer if set
   formEndpoint: "",                   // e.g. "https://formspree.io/f/xxxxxxx"
   currency: "$",
@@ -619,8 +623,11 @@ var track = function(){};
     document.querySelectorAll("[data-mix-note]").forEach(function(el){ el.textContent = ""; });
     var mf = document.querySelector("[data-mix-faq]"); if (mf) mf.hidden = true;
   }
-  var contact = [C.email, C.phone, C.address].filter(Boolean).join(" - ");
-  document.querySelectorAll("[data-contact]").forEach(function(el){ el.textContent = contact ? " - " + contact : ""; });
+  var esc = function(s){ return String(s).replace(/[&<>"']/g, function(c){ return {"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]; }); };
+  var telLink = C.phone ? '<a href="tel:' + C.phone.replace(/[^\d+]/g, "") + '">' + esc(C.phone) + '</a>' : "";
+  var contact = [C.email ? esc(C.email) : "", telLink, C.address ? esc(C.address) : ""].filter(Boolean).join(" - ");
+  document.querySelectorAll("[data-contact]").forEach(function(el){ el.innerHTML = contact ? " - " + contact : ""; });
+  document.querySelectorAll("[data-call]").forEach(function(el){ if (C.phone){ el.innerHTML = "Prefer to talk? Call or text " + telLink + "."; el.hidden = false; } });
   var ft = document.querySelector("[data-faq-tiers]");
   if (ft) ft.textContent = "One case is " + CS + " cans. " + tiers.map(function(t,i){ return (i===tiers.length-1 ? t.cases + "+ cases: " : t.cases + (t.cases===1?" case: ":" cases: ")) + money(t.price) + " per can"; }).join(", ") + ". The tier price applies to every can in the order.";
 
