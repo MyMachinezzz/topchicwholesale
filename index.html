@@ -535,12 +535,12 @@ footer p{max-width:90ch}
    Everything here is shown to salons as a promise or a price.
    ============================================================ */
 var CONFIG = {
-  demo: true,                         // true = forms show a demo message instead of sending; false to go live
+  demo: false,                        // true = forms show a demo message instead of sending; false to go live
   businessName: "DD Colour Supply",
   email: "",                          // shown in the footer and used for order requests if no formEndpoint
   phone: "+1 917 498 4722",           // shown in the footer and next to both forms if set
   address: "",                        // shown in the footer if set
-  formEndpoint: "",                   // e.g. "https://formspree.io/f/xxxxxxx"
+  formEndpoint: "https://script.google.com/macros/s/AKfycbz5fr1gJRVWXYoAueZM8a2jz5o5LaC2q-sTxnZEn1aHcsN8uPGK0mbGCRKPkHqjhN4/exec", // Google Apps Script web app: adds a row to the Order Requests sheet and emails the owner
   currency: "$",
   caseSize: 15,                       // cans per case
   mixShades: true,                    // true = shades can be mixed within a case
@@ -739,9 +739,10 @@ var track = function(){};
       if (C.demo){ say("Demo only - in the live version this sends the request.", "ok"); return; }
       if (C.formEndpoint){
         say("Sending...");
-        fetch(C.formEndpoint, {method:"POST", body:data, headers:{"Accept":"application/json"}})
-          .then(function(r){ if(!r.ok) throw 0; track("generate_lead", opts.lead()); form.reset(); if (src) src.value = (src.getAttribute("data-source") + " " + visit).trim(); opts.after(); say(opts.thanks, "ok"); })
-          .catch(function(){ say("The request didn't go through. Try again, or email us directly.", "err"); });
+        fetch(C.formEndpoint, {method:"POST", body:new URLSearchParams(data)})
+          .then(function(r){ if(!r.ok) throw 0; return r.json(); })
+          .then(function(res){ if(!res.ok) throw 0; track("generate_lead", opts.lead()); form.reset(); if (src) src.value = (src.getAttribute("data-source") + " " + visit).trim(); opts.after(); say(opts.thanks, "ok"); })
+          .catch(function(){ say("The request didn't go through. Try again" + (C.phone ? ", or call " + C.phone : "") + ".", "err"); });
         return;
       }
       if (C.email){

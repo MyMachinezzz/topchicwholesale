@@ -2,7 +2,7 @@
 
 A one-page concept for selling sealed Goldwell Topchic NN permanent hair color (5NN, 6NN, 7NN and 8NN, 250 g cans) to hair salons by the case of 15, with tiered case pricing from $32.00 down to $27.00 per can.
 
-This is a theoretical proposal for review. The forms do not send anything yet.
+This is a theoretical proposal for review. Both forms send requests to a Google Sheet through an Apps Script web app.
 
 ## What's on the page
 
