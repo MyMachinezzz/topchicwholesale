@@ -51,7 +51,6 @@ p{margin:0}
 .btn.ghost{background:transparent;color:var(--blue)}
 .btn.ghost:hover{background:var(--tint)}
 
-.demo-bar{background:var(--tint);color:var(--ink-2);font-size:13px;text-align:center;padding:8px 18px;border-bottom:1px solid var(--line)}
 .top{border-bottom:1px solid var(--line);background:rgba(255,255,255,.92);position:sticky;top:0;z-index:5;backdrop-filter:saturate(1.4) blur(8px)}
 .top .wrap{display:flex;align-items:center;justify-content:space-between;min-height:68px;gap:16px}
 .mark{font-weight:600;font-size:17px;letter-spacing:-.01em;color:var(--ink);text-decoration:none}
@@ -291,7 +290,6 @@ footer p{max-width:90ch}
 </head>
 <body>
 
-<div class="demo-bar" id="demoBar" hidden>Concept preview - the order form doesn't send anything yet.</div>
 <header class="top">
   <div class="wrap">
     <a class="mark" href="#top"><span data-cfg="businessName">DD Colour Supply</span> <span class="sub">Goldwell Topchic NN wholesale</span></a>
@@ -537,7 +535,7 @@ footer p{max-width:90ch}
    Everything here is shown to salons as a promise or a price.
    ============================================================ */
 var CONFIG = {
-  demo: true,                         // true = "concept preview" bar and a demo message on submit; false to go live
+  demo: true,                         // true = forms show a demo message instead of sending; false to go live
   businessName: "DD Colour Supply",
   email: "",                          // shown in the footer and used for order requests if no formEndpoint
   phone: "+1 917 498 4722",           // shown in the footer and next to both forms if set
@@ -590,7 +588,6 @@ var track = function(){};
   function nextTier(n){ for (var i=0;i<tiers.length;i++){ if (tiers[i].cases > n) return tiers[i]; } return null; }
   function casesLabel(n){ return n + (n===1?" case":" cases") + " (" + (n*CS) + " cans)"; }
 
-  if (C.demo) document.getElementById("demoBar").hidden = false;
 
   // text from config
   var vals = { businessName:C.businessName, caseSize:CS, carrier:C.carrier, transit:C.transit };

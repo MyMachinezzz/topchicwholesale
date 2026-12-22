@@ -2,7 +2,7 @@
 
 A one-page concept for selling sealed Goldwell Topchic NN permanent hair color (5NN, 6NN, 7NN and 8NN, 250 g cans) to hair salons by the case of 15, with tiered case pricing from $32.00 down to $27.00 per can.
 
-This is a theoretical proposal for review. The order form does not send anything yet, and the page shows a "concept preview" bar at the top.
+This is a theoretical proposal for review. The forms do not send anything yet.
 
 ## What's on the page
 
@@ -34,7 +34,7 @@ This is a theoretical proposal for review. The order form does not send anything
 
 All settings are in the `CONFIG` block near the bottom of `index.html`:
 
-- `demo` - `true` shows the concept-preview bar and a demo message when the form is sent; set `false` for a live version
+- `demo` - `true` shows a demo message when a form is sent; set `false` for a live version
 - `businessName`, `email`, `phone`, `address` - shown in the header and footer (empty values are hidden)
 - `email` or `formEndpoint` - where order requests go in a live version
 - `caseSize` - cans per case
